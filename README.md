@@ -22,25 +22,27 @@ a lightweight `[64, 64]` SiLU latent-charge head (`SOGLongRange`, +9.6k paramete
 
 ## Converged Benchmark Results (`mat-flash` vs `mat-flash + SOG 2.0`)
 
-Pretrained `mat-flash` (2.97M parameters, largest lightweight periodic tier in HyFF V1.5)
-fine-tuned for 35 epochs (cosine schedule, EMA 0.995, peak LR `3e-4`, `batch_atoms=2048`)
-on the exact same splits as `dpa4c-sog`:
+Pretrained `mat-flash` (2.97M parameters, 0.19M active/atom, largest lightweight periodic
+tier in HyFF V1.5) fine-tuned to full saturation via a two-stage cosine schedule (Stage 1:
+35 epochs, peak LR `3e-4`; Stage 2: +80 epochs on H2O-SCAN0 & LGPS-PBE / +100 epochs on
+LGPS-PBEsol, peak LR `1e-4 → 1e-6`, EMA 0.995, `batch_atoms=2048`) on the exact same
+splits as `dpa4c-sog`:
 - **H2O-SCAN0** (5,936 train / 697 val / 716 test, 192 atoms/frame): **energy + forces only**
-  (virial excluded because H2O-SCAN0 virials are invalid).
+  (virial excluded because H2O-SCAN0 virials are invalid; Stage 2 `energy_weight=50.0`).
 - **LGPS-PBE** (5,241 train / 654 val / 654 test) and **LGPS-PBEsol**
-  (2,265 train / 285 val / 285 test): energy + forces + stress (`stress_weight=10.0`,
-  automatically masked on `sys_50_novir`).
+  (2,265 train / 285 val / 285 test): energy + forces + stress (`energy_weight=30.0`,
+  `stress_weight=20.0`, automatically masked on `sys_50_novir`).
 
-### Held-out Test Accuracy
+### Held-out Test Accuracy (Fully Saturated)
 
 | Dataset | Model | Params | E MAE (meV/at) | E RMSE (meV/at) | F MAE (meV/Å) | F RMSE (meV/Å) | S MAE (GPa) | V RMSE (meV/at) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **H2O-SCAN0** *(E+F)* | `mat-flash` (SR) | 2.97M | 0.823 | 0.856 | 28.01 | 45.54 | — | — |
-| **H2O-SCAN0** *(E+F)* | **`mat-flash + SOG`** | 2.98M | **0.420 (-48.9%)** | **0.471 (-45.0%)** | **27.73 (-1.0%)** | **45.33 (-0.5%)** | — | — |
-| **LGPS-PBE** | `mat-flash` (SR) | 2.97M | 0.621 | 0.933 | 29.35 | 39.93 | 0.0408 | 6.687 |
-| **LGPS-PBE** | **`mat-flash + SOG`** | 2.98M | **0.597 (-4.0%)** | **0.901 (-3.5%)** | **27.74 (-5.5%)** | **37.91 (-5.0%)** | **0.0379 (-7.1%)** | **6.226 (-6.9%)** |
-| **LGPS-PBEsol** | `mat-flash` (SR) | 2.97M | 0.614 | 0.929 | 31.93 | 43.75 | 0.0304 | 5.323 |
-| **LGPS-PBEsol** | **`mat-flash + SOG`** | 2.98M | **0.575 (-6.4%)** | **0.898 (-3.4%)** | **30.47 (-4.6%)** | **41.93 (-4.2%)** | 0.0305 | **5.212 (-2.1%)** |
+| **H2O-SCAN0** *(E+F, 115 ep)* | `mat-flash` (SR) | 2.97M | **0.171** | **0.215** | 27.03 | 44.83 | — | — |
+| **H2O-SCAN0** *(E+F, 115 ep)* | **`mat-flash + SOG`** | 2.98M | 0.186 | 0.234 | **26.78 (-0.9%)** | **44.64 (-0.4%)** | — | — |
+| **LGPS-PBE** *(115 ep)* | `mat-flash` (SR) | 2.97M | 0.575 | 0.867 | 27.47 | 37.39 | 0.0375 | 6.098 |
+| **LGPS-PBE** *(115 ep)* | **`mat-flash + SOG`** | 2.98M | **0.544 (-5.4%)** | **0.830 (-4.3%)** | **25.76 (-6.2%)** | **35.24 (-5.7%)** | **0.0350 (-6.8%)** | **5.683 (-6.8%)** |
+| **LGPS-PBEsol** *(135 ep)* | `mat-flash` (SR) | 2.97M | 0.554 | 0.856 | 29.59 | 40.59 | **0.0305** | 5.170 |
+| **LGPS-PBEsol** *(135 ep)* | **`mat-flash + SOG`** | 2.98M | **0.523 (-5.6%)** | **0.821 (-4.1%)** | **28.10 (-5.0%)** | **38.74 (-4.6%)** | 0.0310 | **5.101 (-1.4%)** |
 
 ### MD Performance Overhead (1× NVIDIA H20, CUDA Graph `FastEngine` & Real LAMMPS)
 
